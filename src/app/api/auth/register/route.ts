@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createUserSession } from "@/lib/auth";
+import { loginName, newPassword } from "@/lib/identity";
 import { prisma } from "@/lib/prisma";
 
 const registrationSchema = z.object({
@@ -25,21 +26,8 @@ const registrationSchema = z.object({
     .min(10, "Введите корректный номер телефона")
     .max(30, "Номер телефона слишком длинный"),
 
-  login: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(4, "Логин должен содержать минимум 4 символа")
-    .max(50, "Логин слишком длинный")
-    .regex(
-      /^[a-z0-9._-]+$/,
-      "В логине разрешены только латинские буквы, цифры, точка, дефис и подчёркивание",
-    ),
-
-  password: z
-    .string()
-    .min(8, "Пароль должен содержать минимум 8 символов")
-    .max(72, "Пароль не должен превышать 72 символа"),
+  login: loginName,
+  password: newPassword,
 
   personalDataConsent: z
     .boolean()

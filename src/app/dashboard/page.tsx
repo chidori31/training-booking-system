@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
+import { logoutAction } from "@/app/login/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,9 @@ export default async function DashboardPage() {
             ваши записи и подтверждения участия.
           </p>
         </div>
+        <form action={logoutAction}>
+          <button className="button button--secondary" type="submit">Выйти</button>
+        </form>
       </header>
 
       <section className="dashboard-grid">

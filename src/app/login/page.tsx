@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-export default function LoginPage() {
+import { loginAction } from "./actions";
+
+type Props = { searchParams: Promise<{ error?: string | string[] }> };
+
+export default async function LoginPage({ searchParams }: Props) {
+  const { error } = await searchParams;
   return (
     <main className="auth-page">
       <section className="auth-card">
@@ -14,12 +19,14 @@ export default function LoginPage() {
           <p>Введите логин и пароль, указанные при регистрации.</p>
         </div>
 
-        <form className="auth-form">
+        <form action={loginAction} className="auth-form">
           <label className="form-field">
             <span>Логин</span>
 
             <input
+              autoCapitalize="none"
               autoComplete="username"
+              maxLength={50}
               name="login"
               placeholder="Введите логин"
               required
@@ -32,12 +39,21 @@ export default function LoginPage() {
 
             <input
               autoComplete="current-password"
+              maxLength={72}
               name="password"
               placeholder="Введите пароль"
               required
               type="password"
             />
           </label>
+
+          {error && (
+            <p className="form-message form-message--error" role="alert">
+              {error === "unavailable"
+                ? "Сервис временно недоступен. Попробуйте ещё раз."
+                : "Не удалось войти. Проверьте логин и пароль."}
+            </p>
+          )}
 
           <button className="button button--primary auth-form__submit" type="submit">
             Войти

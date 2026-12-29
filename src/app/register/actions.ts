@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { createUserSession } from "@/lib/auth";
+import { loginName, newPassword } from "@/lib/identity";
 import { prisma } from "@/lib/prisma";
 
 const registrationSchema = z.object({
@@ -27,21 +28,8 @@ const registrationSchema = z.object({
     .min(10, "Введите корректный номер телефона")
     .max(30, "Номер телефона слишком длинный"),
 
-  login: z
-    .string()
-    .trim()
-    .min(4, "Логин должен содержать минимум 4 символа")
-    .max(50, "Логин слишком длинный")
-    .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      "В логине разрешены латинские буквы, цифры, точка, дефис и подчёркивание",
-    )
-    .transform((value) => value.toLowerCase()),
-
-  password: z
-    .string()
-    .min(8, "Пароль должен содержать минимум 8 символов")
-    .max(72, "Пароль не должен превышать 72 символа"),
+  login: loginName,
+  password: newPassword,
 
   personalDataConsent: z.string().optional(),
 });

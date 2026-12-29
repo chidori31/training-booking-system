@@ -90,7 +90,7 @@ export default async function RegisterPage({
               maxLength={50}
               minLength={4}
               name="login"
-              pattern="[A-Za-z0-9._-]+"
+              pattern="[A-Za-z0-9._\-]+"
               placeholder="Например, maria25"
               required
               spellCheck={false}

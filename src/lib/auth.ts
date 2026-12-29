@@ -40,6 +40,17 @@ export async function createUserSession(
   });
 }
 
+export async function endCurrentSession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE_NAME)?.value;
+  if (token) {
+    await prisma.session.deleteMany({
+      where: { tokenHash: hashSessionToken(token) },
+    });
+  }
+  store.delete(SESSION_COOKIE_NAME);
+}
+
 export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -79,7 +90,7 @@ export async function getCurrentUser() {
   }
 
   if (session.expiresAt <= new Date()) {
-    await prisma.session.delete({
+    await prisma.session.deleteMany({
       where: {
         id: session.id,
       },
