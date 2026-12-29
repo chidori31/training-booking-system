@@ -1,10 +1,15 @@
 FROM node:22-alpine
 
+ENV NEXT_TELEMETRY_DISABLED=1 CHECKPOINT_DISABLE=1
+
 WORKDIR /app
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 
-RUN npm install
+RUN npm ci --no-fund --no-audit
+
+COPY prisma ./prisma
+RUN npm run db:generate
 
 COPY . .
 

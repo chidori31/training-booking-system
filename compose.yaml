@@ -50,8 +50,8 @@ services:
 
     command: >
       sh -c "
-      npm install --no-audit --no-fund &&
-      npx prisma generate &&
+      npm ci --no-audit --no-fund &&
+      npm run db:generate &&
       npm run dev -- -H 0.0.0.0
       "
 
