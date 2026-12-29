@@ -9,7 +9,9 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/identity.test.mjs",
+    "test:db": "node --experimental-strip-types --test tests/booking.test.mjs",
     "db:deploy": "prisma migrate deploy",
+    "db:demo": "node prisma/seed-demo.mjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"

@@ -1,0 +1,37 @@
+# Standalone fixture. Never merge with compose.yaml or pass a development .env.
+services:
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: booking_test
+      POSTGRES_USER: runner
+      POSTGRES_PASSWORD: local-fixture
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "runner", "-d", "booking_test"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+
+  tests:
+    build: .
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://runner:local-fixture@test-db:5432/booking_test
+      TEST_DATABASE_URL: postgresql://runner:local-fixture@test-db:5432/booking_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        npm run db:deploy
+        npm run typecheck
+        npm test
+        npm run test:db
+
+networks:
+  default:
+    internal: true
