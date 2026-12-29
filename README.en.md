@@ -1,0 +1,60 @@
+# Training
+
+[Русский](README.md) · [Mobile screenshot](docs/mine-mobile.png) · [Booking transaction](src/lib/booking.ts) · [PostgreSQL tests](tests/booking.test.mjs)
+
+A class booking app built with Next.js, TypeScript, Prisma and PostgreSQL. When ten people try to take the last place, one gets a reservation and the others see their positions in a FIFO waitlist. Cancelling a reservation promotes the next eligible participant in the same transaction.
+
+![Russian dashboard showing a waitlisted class, a confirmation, a reserved place and an open class](docs/schedule.png)
+
+The UI is in Russian. Times use Europe/Moscow. The screenshot uses synthetic accounts.
+
+## Try it in two windows
+
+From the repository root with Docker Compose installed, start the disposable demo.
+
+```sh
+docker compose -p training-demo -f compose.demo.yaml up --build -d
+docker compose -p training-demo -f compose.demo.yaml logs -f app
+```
+
+Open [127.0.0.1:3100](http://127.0.0.1:3100) once Next.js is ready. This stack runs migrations and creates four future classes. It requires no environment file. Set `TRAINING_DEMO_PORT` before starting to change the loopback port.
+
+1. Choose **Зарегистрироваться** and create a fictional adult account. Use a test name, age, phone such as `+7 000 000-00-01`, a login such as `demo.one` and a test-only password. Select **Записаться** for **Мобильность**, a single-seat class.
+2. Open a private window. Register a second fictional adult account with a different login and test phone number. Pick **Встать в очередь** for the same class. The position is 1 of 1.
+3. In the first window click **Отменить запись**. In the second, press **Обновить**. The second account now holds the seat and can click **Подтвердить** to confirm attendance.
+4. Sign out with **Выйти** and sign back in to see the saved booking. **Мои записи** filters the list to your reservations and waiting positions.
+
+The demo database lives in memory. All its data disappears when the database container stops.
+
+```sh
+docker compose -p training-demo -f compose.demo.yaml down
+```
+
+## What keeps the queue consistent?
+
+The [server action](src/app/dashboard/actions.ts) reads the current user from their session. The [booking transaction](src/lib/booking.ts) locks one workout row before counting seats or modifying reservations. A database clock check after the lock prevents changes once the class has started.
+
+| State | Counts toward capacity | User action |
+| --- | --- | --- |
+| `RESERVED` | Yes | Confirm or cancel |
+| `CONFIRMED` | Yes | Cancel |
+| `WAITLISTED` | No | Leave the queue |
+
+A unique index enforces one entry per person and class. PostgreSQL issues the entry ID after the workout lock is acquired. This orders the queue even when requests start at the same time. Leaving and rejoining produces a new ID at the back. A stale form cannot cancel a later booking or use a leave-queue button to discard a promoted seat. Blocked users are skipped during promotion. The schedule query returns aggregate counts and the viewer's own status and position.
+
+## Reproduce the checks
+
+This standalone test stack runs type checks, session-related input tests and booking tests against a temporary PostgreSQL 16 instance. It has no exposed ports or external runtime network.
+
+```sh
+docker compose -p training-tests -f compose.test.yaml up --build --exit-code-from tests
+docker compose -p training-tests -f compose.test.yaml down
+```
+
+The suite includes ten concurrent requests for one seat, duplicate clicks, simultaneous cancellations, stale forms and invalid capacity or duration. PostgreSQL logs two expected constraint failures for the latter test.
+
+For local development use Node.js 22.18+ and a development `DATABASE_URL`. Run `npm ci`, `npm run db:generate`, `npm run typecheck`, `npm test` and `npm run build`. Database tests require a separate `TEST_DATABASE_URL` for a local, migrated `booking_test` database. The default development Compose setup, API example and session details are in the [Russian guide](README.md).
+
+## Scope
+
+This is a local development project. The demo supplies classes through [a seed script](prisma/seed-demo.mjs). Coach administration, automatic expiry of unconfirmed reservations, live updates, VK notifications and password recovery are outside the current implementation.

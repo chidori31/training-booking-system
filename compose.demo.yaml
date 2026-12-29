@@ -1,0 +1,33 @@
+# Disposable local demo. Launch this file separately, without compose.yaml.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: booking_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: local-demo
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "demo", "-d", "booking_demo"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${TRAINING_DEMO_PORT:-3100}:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://demo:local-demo@db:5432/booking_demo
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        npm run db:deploy
+        npm run db:demo
+        exec npm run dev -- --hostname 0.0.0.0
