@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/identity.test.mjs",
+    "test": "node --experimental-strip-types --test tests/identity.test.mjs tests/calendar.test.mjs",
     "test:db": "node --experimental-strip-types --test tests/booking.test.mjs",
     "db:deploy": "prisma migrate deploy",
     "db:demo": "node prisma/seed-demo.mjs",

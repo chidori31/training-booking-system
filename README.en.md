@@ -30,6 +30,14 @@ The demo database lives in memory. All its data disappears when the database con
 docker compose -p training-demo -f compose.demo.yaml down
 ```
 
+## Add a class to a calendar
+
+After confirming a place, click **В календарь**. The `.ics` file contains the class name, UTC start and end times and event metadata. Calendar clients display it in their own time zone. The export omits names of members, phone numbers and logins.
+
+Only a member with a confirmed booking can download the event before it starts. Moving off the waitlist gives you a reservation. You still need to confirm it. If you cancel later, remove the imported event from your calendar manually.
+
+The [download route](src/app/dashboard/calendar/route.ts) uses the current session. The [iCalendar writer](src/lib/calendar.ts) preserves the event UID across downloads and folds lines by UTF-8 byte length per [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.1).
+
 ## What keeps the queue consistent?
 
 The [server action](src/app/dashboard/actions.ts) reads the current user from their session. The [booking transaction](src/lib/booking.ts) locks one workout row before counting seats or modifying reservations. A database clock check after the lock prevents changes once the class has started.
@@ -37,7 +45,7 @@ The [server action](src/app/dashboard/actions.ts) reads the current user from th
 | State | Counts toward capacity | User action |
 | --- | --- | --- |
 | `RESERVED` | Yes | Confirm or cancel |
-| `CONFIRMED` | Yes | Cancel |
+| `CONFIRMED` | Yes | Download a calendar file or cancel |
 | `WAITLISTED` | No | Leave the queue |
 
 A unique index enforces one entry per person and class. PostgreSQL issues the entry ID after the workout lock is acquired. This orders the queue even when requests start at the same time. Leaving and rejoining produces a new ID at the back. A stale form cannot cancel a later booking or use a leave-queue button to discard a promoted seat. Blocked users are skipped during promotion. The schedule query returns aggregate counts and the viewer's own status and position.

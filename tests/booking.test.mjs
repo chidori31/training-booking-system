@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import { bookingRequest, changeBooking, upcomingWorkouts } from "../src/lib/booking.ts";
+import { calendarResponse } from "../src/lib/calendar.ts";
 
 // No fallback to DATABASE_URL. Only the test container or an explicitly
 // selected local test database may receive the synthetic fixtures.
@@ -49,6 +50,49 @@ async function fixture(capacity, people, startsAt = new Date(Date.now() + 864000
     view: async (user) => (await upcomingWorkouts(db, user)).find((item) => item.id === id),
   };
 }
+
+test("calendar download follows confirmation, cancellation and queue promotion", async () => {
+  const f = await fixture(1, 3);
+  const [first, next, visitor] = f.clients;
+  const download = (user) => calendarResponse(db, user, f.id, new Date());
+  assert.equal(await f.join(first), "reserved");
+  assert.equal(await f.join(next), "waiting");
+  assert.equal((await download(first)).status, 404);
+  const seat = (await f.view(first)).bookingId;
+  assert.equal(await f.update(first, "confirm", seat), "confirmed");
+  const result = await download(first);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("content-type"), "text/calendar; charset=utf-8");
+  assert.match(result.headers.get("content-disposition"), /^attachment; filename="training-\d{8}T\d{6}Z\.ics"$/);
+  assert.match(result.headers.get("cache-control"), /private, no-store/);
+  const event = await result.text();
+  assert.ok(event.includes("SUMMARY:Test\r\n"));
+  for (const id of [f.id, ...f.clients]) assert.ok(!event.includes(id));
+  assert.equal((await download(next)).status, 404);
+  assert.equal((await download(visitor)).status, 404);
+  assert.equal(await f.update(first, "cancel", seat), "cancelled");
+  assert.equal((await download(first)).status, 404);
+  const promoted = await f.view(next);
+  assert.equal(promoted.status, "RESERVED");
+  assert.equal((await download(next)).status, 404);
+  assert.equal(await f.update(next, "confirm", promoted.bookingId), "confirmed");
+  const second = await download(next);
+  assert.equal(second.status, 200);
+  assert.equal((await second.text()).match(/^UID:.+$/m)[0], event.match(/^UID:.+$/m)[0]);
+});
+
+test("calendar availability ends at the workout start or when the member is blocked", async () => {
+  const startsAt = new Date(Date.now() + 86400000);
+  const f = await fixture(1, 1, startsAt);
+  const [user] = f.clients;
+  await f.join(user);
+  await f.update(user, "confirm", (await f.view(user)).bookingId);
+  const before = new Date(startsAt.getTime() - 1);
+  assert.equal((await calendarResponse(db, user, f.id, before)).status, 200);
+  assert.equal((await calendarResponse(db, user, f.id, startsAt)).status, 404);
+  await db.user.update({ where: { id: user }, data: { isBlocked: true } });
+  assert.equal((await calendarResponse(db, user, f.id, before)).status, 404);
+});
 
 test("form data validates identifiers and actions, ignoring any supplied user id", () => {
   const base = { workoutId: "demo-1", action: "confirm", bookingId: "42" };

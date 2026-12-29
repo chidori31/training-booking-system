@@ -66,6 +66,16 @@ function WorkoutRow({ item, mine }: { item: ScheduleItem; mine: boolean }) {
         {status === "RESERVED" && (
           <Submit action="confirm" detail={detail}>Подтвердить</Submit>
         )}
+        {status === "CONFIRMED" && (
+          <a
+            href={`/dashboard/calendar?workout=${encodeURIComponent(item.id)}`}
+            className="button button--primary"
+            download
+            aria-label={`В календарь · ${detail} · скачать файл .ics`}
+          >
+            В календарь
+          </a>
+        )}
         {status && (
           <Submit action={waiting ? "leave" : "cancel"} detail={detail} secondary>
             {waiting ? "Выйти из очереди" : "Отменить запись"}
@@ -163,6 +173,7 @@ export default async function DashboardPage({ searchParams }: Props) {
           <summary>Как работают запись и очередь</summary>
           <p>Если мест уже нет, вы попадёте в очередь. Освободившееся место получит первый участник. Обновите расписание, чтобы увидеть свой статус.</p>
           <p>Подтвердите участие до начала занятия. Если планы поменялись, отмените запись. Пока тренировка не началась, ваше место сохраняется и без подтверждения.</p>
+          <p>После подтверждения нажмите «В календарь», чтобы скачать файл .ics. Если отмените запись, удалите событие из календаря вручную.</p>
         </details>
       </section>
     </main>

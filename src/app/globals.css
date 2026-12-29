@@ -295,7 +295,7 @@ a, button, summary { touch-action: manipulation; }
 }
 .tag--queue { background: #fff1dc; color: #78440a; }
 .workout__actions { display: grid; min-width: 194px; gap: 7px; }
-.workout__actions:has(button + button) .button--secondary {
+.workout__actions:has(.button + .button) .button--secondary {
   min-height: 35px;
   border-color: transparent;
   padding: 6px;
