@@ -3,6 +3,7 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <main className="page">
+      <span className="brand">Training</span>
       <section className="hero">
         <div className="hero__content">
           <p className="hero__eyebrow">Онлайн-запись</p>
@@ -28,14 +29,16 @@ export default function HomePage() {
         </div>
 
         <div className="info-card">
-          <div className="info-card__icon">8</div>
+          <div className="info-card__icon" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, index) => <i key={index} />)}
+          </div>
 
           <div>
-            <h2 className="info-card__title">До 8 участников</h2>
+            <h2 className="info-card__title">Последнее место?</h2>
 
             <p className="info-card__text">
-              Количество мест и сроки подтверждения тренер сможет менять
-              в административной панели.
+              Если его займут раньше, вы попадёте в очередь.
+              При отмене записи место перейдёт первому в очереди.
             </p>
           </div>
         </div>
@@ -57,7 +60,7 @@ export default function HomePage() {
         <article className="feature-card">
           <span className="feature-card__number">03</span>
           <h2>Очередь</h2>
-          <p>Получите освободившееся место в порядке очереди.</p>
+          <p>Проверьте свою позицию в разделе «Мои записи».</p>
         </article>
       </section>
     </main>
