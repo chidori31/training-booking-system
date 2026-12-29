@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
 import { bookingRequest, changeBooking, upcomingWorkouts } from "../src/lib/booking.ts";
 import { calendarResponse } from "../src/lib/calendar.ts";
@@ -184,6 +185,60 @@ test("blocked clients cannot act or receive a seat from the waiting list", async
   assert.equal((await f.view(c)).position, 1);
   await f.update(a, "cancel", (await f.view(a)).bookingId);
   assert.equal((await f.view(c)).status, "RESERVED");
+});
+
+// Wait for the booking transaction to queue on our row. The barrier uses
+// the database clock with the same millisecond precision as Workout.startsAt.
+async function joinWhileLocked(f, startClass) {
+  const holder = new PrismaClient({ datasourceUrl: target.href });
+  let result;
+  try {
+    await holder.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Workout" WHERE id = ${f.id} FOR UPDATE`;
+      // Observe rejections even if the request fails before the lock is released.
+      result = Promise.allSettled([f.join(f.clients[0])]);
+      const until = performance.now() + 3000;
+      do {
+        const [row] = await tx.$queryRaw`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_locks
+            WHERE NOT granted AND locktype = 'transactionid'
+              AND waitstart < date_trunc('milliseconds', statement_timestamp())
+              AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+          ) AS waiting
+        `;
+        if (row.waiting) {
+          if (startClass) {
+            await tx.$executeRaw`
+              UPDATE "Workout" SET "startsAt" = date_trunc('milliseconds', statement_timestamp())
+              WHERE id = ${f.id}
+            `;
+          }
+          return;
+        }
+        await delay(15);
+      } while (performance.now() < until);
+      assert.fail("PostgreSQL never reported the queued booking request");
+    });
+    const [outcome] = await result;
+    if (outcome.status === "rejected") throw outcome.reason;
+    return outcome.value;
+  } finally {
+    await result;
+    await holder.$disconnect();
+  }
+}
+
+test("a request waiting for the workout lock can still reserve a future class", async () => {
+  const f = await fixture(1, 1);
+  assert.equal(await joinWhileLocked(f, false), "reserved");
+  assert.equal((await f.view(f.clients[0])).occupied, 1);
+});
+
+test("a class that starts during the lock wait rejects the queued request", async () => {
+  const f = await fixture(1, 1);
+  assert.equal(await joinWhileLocked(f, true), "closed");
+  assert.equal(await db.booking.count({ where: { workoutId: f.id } }), 0);
 });
 
 test("past and missing workouts cannot be booked", async () => {

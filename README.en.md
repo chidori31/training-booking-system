@@ -52,6 +52,21 @@ The [server action](src/app/dashboard/actions.ts) reads the current user from th
 
 A unique index enforces one entry per person and class. PostgreSQL issues the entry ID after the workout lock is acquired. This orders the queue even when requests start at the same time. Leaving and rejoining produces a new ID at the back. A stale form cannot cancel a later booking or use a leave-queue button to discard a promoted seat. Blocked users are skipped during promotion. The schedule query returns aggregate counts and the viewer's own status and position.
 
+### When a class starts during a lock wait
+
+A member tries to book at 18:59:59. Another transaction holds the workout row until 19:00:01. Should the booking go through for a 19:00 class?
+
+In PostgreSQL, [`now()` returns the transaction start time](https://www.postgresql.org/docs/16/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT). A check against `now()` would still see 18:59:59. The [booking code](src/lib/booking.ts) reads `clock_timestamp()` after acquiring the lock. The class has started, so the request returns `closed`.
+
+[Two tests](tests/booking.test.mjs) exercise this boundary on PostgreSQL. One client locks the row while a second requests a seat. The test waits for [`pg_locks`](https://www.postgresql.org/docs/16/view-pg-locks.html) to confirm the wait. It either leaves the start in the future or sets it to the database's current time before releasing the row.
+
+| At lock acquisition | Result | Seats taken |
+| --- | --- | ---: |
+| Class still in the future | `reserved` | 1 |
+| Class already started | `closed` | 0 |
+
+Both cases run with the suite below. The wall times above are illustrative.
+
 ## Reproduce the checks
 
 This standalone test stack runs type checks, session-related input tests and booking tests against a temporary PostgreSQL 16 instance. It has no exposed ports or external runtime network.
