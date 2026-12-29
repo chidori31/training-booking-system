@@ -4,6 +4,8 @@
 
 A class booking app built with Next.js, TypeScript, Prisma and PostgreSQL. When ten people try to take the last place, one gets a reservation and the others see their positions in a FIFO waitlist. Cancelling a reservation promotes the next eligible participant in the same transaction.
 
+**[Who gets the place after a cancellation?](https://chidori31.github.io/chidori31/training/#queue-promoted)** B joined the queue before C, so B gets the only place. When [A signs up again](https://chidori31.github.io/chidori31/training/#queue-return), A waits behind C. This walkthrough uses fictional participants. Open the [confirmed class](https://chidori31.github.io/chidori31/training/#queue-confirmed) to download a sample calendar event.
+
 ![Russian dashboard showing a waitlisted class, a confirmation, a reserved place and an open class](docs/schedule.png)
 
 The UI is in Russian. Times use Europe/Moscow. The screenshot uses synthetic accounts.
