@@ -2,6 +2,8 @@
 
 [По-русски](../../README.md#если-занятие-началось-за-время-ожидания) · [Application code](../../src/lib/booking.ts) · [Integration tests](../../tests/booking.test.mjs)
 
+[Explore 20 recorded pairs in the browser](https://chidori31.github.io/chidori31/training/clock/#crossed-1) · [Test the exact cutoff](https://chidori31.github.io/chidori31/training/clock/#try-1-6638) · [Download all 40 trials as CSV](https://chidori31.github.io/chidori31/assets/booking-clock.csv)
+
 Run from the repository root with Docker Compose v2 and Linux containers. The first run may download `postgres:16-alpine`.
 
 ```sh

@@ -67,6 +67,8 @@ In PostgreSQL, [`now()` returns the transaction start time](https://www.postgres
 
 Both cases run with the suite below. The wall times above are illustrative.
 
+[Replay the first lock wait](https://chidori31.github.io/chidori31/training/clock/#crossed-1). The class started at 4.379 ms and the check ran at 6.638 ms. [Set the start equal to the check](https://chidori31.github.io/chidori31/training/clock/#try-1-6638), then move it one microsecond later. Only the start time changes in this model.
+
 Try just the [two PostgreSQL sessions](examples/booking-clock/). Run this from the repository root with Docker Compose and Linux containers. The temporary database uses no app credentials or network ports.
 
 ```sh
