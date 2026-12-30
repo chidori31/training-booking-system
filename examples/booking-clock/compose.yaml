@@ -1,0 +1,18 @@
+# This experiment is independent of the app and its database.
+name: booking-clock
+services:
+  clock:
+    image: postgres:16-alpine
+    user: postgres
+    entrypoint: ["/bin/sh", "/lab/run.sh"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /var/lib/postgresql/data:rw,nosuid,nodev,noexec,size=128m,mode=1777
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    volumes:
+      - ./run.sh:/lab/run.sh:ro
+      - ./setup.sql:/lab/setup.sql:ro
+      - ./holder.sql:/lab/holder.sql:ro
+      - ./request.sql:/lab/request.sql:ro
+      - ./results.sql:/lab/results.sql:ro

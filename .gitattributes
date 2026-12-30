@@ -1,0 +1,2 @@
+examples/booking-clock/*.sh text eol=lf
+examples/booking-clock/*.sql text eol=lf

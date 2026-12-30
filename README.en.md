@@ -67,6 +67,14 @@ In PostgreSQL, [`now()` returns the transaction start time](https://www.postgres
 
 Both cases run with the suite below. The wall times above are illustrative.
 
+Try just the [two PostgreSQL sessions](examples/booking-clock/). Run this from the repository root with Docker Compose and Linux containers. The temporary database uses no app credentials or network ports.
+
+```sh
+docker compose -f examples/booking-clock/compose.yaml run --rm clock
+```
+
+Read the `crossed` row. `wait_from_ms` marks the start of the lock wait. The class starts after that point but before `check_ms`. Both checks see the same row. Only `clock_timestamp()` reports `closed`. In the `future` control both report `open`.
+
 ## Reproduce the checks
 
 This standalone test stack runs type checks, session-related input tests and booking tests against a temporary PostgreSQL 16 instance. It has no exposed ports or external runtime network.
