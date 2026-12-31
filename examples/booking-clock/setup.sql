@@ -29,10 +29,13 @@ $barrier$;
 CREATE TABLE result (
   id int PRIMARY KEY REFERENCES workout,
   tx_start timestamptz NOT NULL,
+  lock_command timestamptz NOT NULL,
   waiting_since timestamptz NOT NULL,
   starts_at timestamptz NOT NULL,
+  check_command timestamptz NOT NULL,
   checked_at timestamptz NOT NULL,
-  CHECK (tx_start <= waiting_since AND waiting_since < starts_at),
-  CHECK (waiting_since <= checked_at),
-  CHECK ((id = 1 AND checked_at < starts_at) OR (id = 2 AND checked_at >= starts_at))
+  CHECK (tx_start <= lock_command AND lock_command <= waiting_since),
+  CHECK (waiting_since < starts_at AND waiting_since <= check_command),
+  CHECK (check_command <= checked_at),
+  CHECK ((id = 1 AND checked_at < starts_at) OR (id = 2 AND check_command >= starts_at))
 );

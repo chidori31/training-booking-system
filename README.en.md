@@ -77,6 +77,8 @@ docker compose -f examples/booking-clock/compose.yaml run --rm clock
 
 Read the `crossed` row. `wait_from_ms` marks the start of the lock wait. The class starts after that point but before `check_ms`. Both checks see the same row. Only `clock_timestamp()` reports `closed`. In the `future` control both report `open`.
 
+The second table compares [the same function in two commands](examples/booking-clock/#does-a-statement-clock-include-the-wait). In `SELECT … FOR UPDATE`, `statement_timestamp()` reports a time before the lock wait. The client sends a new command after receiving the row. Its later timestamp flips the decision in the `crossed` trial.
+
 ## Reproduce the checks
 
 This standalone test stack runs type checks, session-related input tests and booking tests against a temporary PostgreSQL 16 instance. It has no exposed ports or external runtime network.
